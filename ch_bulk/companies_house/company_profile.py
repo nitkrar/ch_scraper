@@ -63,6 +63,12 @@ COMPANY_TYPE_LABELS = {
     "old-public-company": "Old Public Company",
 }
 INACTIVE_STATUSES = {"dissolved", "converted-closed", "removed", "closed"}
+NO_ACCOUNTS_FILED = "NO ACCOUNTS FILED"
+# Every other API account type matches bulk once upper-cased with spaces.
+ACCOUNTS_CATEGORY_LABELS = {
+    "null": NO_ACCOUNTS_FILED,
+    "no-accounts-type-available": "ACCOUNTS TYPE NOT AVAILABLE",
+}
 
 
 @dataclass(frozen=True)
@@ -97,6 +103,18 @@ def _company_status(status: str | None, detail: str | None) -> str | None:
     if status in COMPANY_STATUS_LABELS:
         return COMPANY_STATUS_LABELS[status]
     return status.replace("-", " ").capitalize()
+
+
+def _accounts_category(accounts: dict) -> str | None:
+    if "last_accounts" not in accounts:
+        # An accounts block with no last_accounts: nothing filed yet.
+        return NO_ACCOUNTS_FILED if accounts else None
+    account_type = _text(accounts["last_accounts"].get("type"))
+    if account_type is None:
+        return None
+    if account_type in ACCOUNTS_CATEGORY_LABELS:
+        return ACCOUNTS_CATEGORY_LABELS[account_type]
+    return account_type.replace("-", " ").upper()
 
 
 def profile_to_companies_row(profile: dict) -> dict[str, object]:
@@ -150,6 +168,7 @@ def profile_to_companies_row(profile: dict) -> dict[str, object]:
         "accounts_next_due": _date(accounts.get("next_due")),
         "accounts_ref_day": _int(reference_date.get("day")),
         "accounts_ref_month": _int(reference_date.get("month")),
+        "accounts_category": _accounts_category(accounts),
         "conf_stmt_next_due": _date(confirmation.get("next_due")),
         "conf_stmt_last_made_up": _date(confirmation.get("last_made_up_to")),
         "is_active": status is not None and status not in INACTIVE_STATUSES,

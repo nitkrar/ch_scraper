@@ -26,8 +26,8 @@ SPEC_COLUMNS = [
     "Total Active Directors", "Directors 60+", "Min Director Age", "Avg Director Age",
     "Max Director Age", "Employees", "Debtors", "Current Assets", "Creditors Within One Year",
     "Creditors After One Year", "Provisions for Liabilities", "Deferred Tax", "Net Assets",
-    "Total Assets", "Revenue", "Profit Before Tax", "Accounts Period End", "Accounts Source",
-    "Notes",
+    "Total Assets", "Revenue", "Profit Before Tax", "Account Type", "Accounts Period End",
+    "Accounts Source", "Notes",
 ]
 BALANCE_SHEET_COLUMNS = {
     "Debtors": "debtors",
@@ -80,13 +80,14 @@ class _DbCase(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def add_company(self, number, name="Acme Ltd", inc=date(2015, 2, 1), status="Active"):
+    def add_company(self, number, name="Acme Ltd", inc=date(2015, 2, 1), status="Active",
+                    accounts_category=None):
         con = duckdb.connect(str(self.db_path))
         try:
             con.execute(
                 "INSERT INTO companies (company_number, company_name, incorporation_date, "
-                "company_status) VALUES (?, ?, ?, ?)",
-                [number, name, inc, status],
+                "company_status, accounts_category) VALUES (?, ?, ?, ?, ?)",
+                [number, name, inc, status, accounts_category],
             )
         finally:
             con.close()
@@ -157,7 +158,8 @@ class BuildProfileRowsTests(_DbCase):
                 self.assertIsNone(row[column])
 
     def test_full_row_values_and_types(self):
-        self.add_company("01234567", name="Acme Care Ltd", inc=date(2010, 3, 15), status="Active")
+        self.add_company("01234567", name="Acme Care Ltd", inc=date(2010, 3, 15), status="Active",
+                         accounts_category="TOTAL EXEMPTION FULL")
         self.add_enrichment(
             "01234567",
             directors=[_director("SMITH, John", 1960), _director("JONES, Ann", 1990)],
@@ -201,6 +203,7 @@ class BuildProfileRowsTests(_DbCase):
             "Total Assets": 5000.0,
             "Revenue": 123456.0,
             "Profit Before Tax": 789.0,
+            "Account Type": "TOTAL EXEMPTION FULL",
             "Accounts Period End": date(2025, 3, 31),
             "Accounts Source": "Digital accounts",
             "Notes": None,

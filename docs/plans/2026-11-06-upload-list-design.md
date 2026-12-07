@@ -32,6 +32,7 @@ no bulk Companies House data.
 | Employees | `employee_count` |
 | Current Assets, Total Assets, Net Assets | `company_enrichment` |
 | Revenue, Profit Before Tax | `company_enrichment`; blank when not filed |
+| Account Type | `companies.accounts_category`: the bulk file's `Accounts.AccountCategory` (e.g. `MICRO ENTITY`, `TOTAL EXEMPTION FULL`, `DORMANT`) |
 | Accounts Period End, Accounts Source | `filing_period_end`, `filing_format` |
 | Notes | why values are blank: `invalid_number`, `not_found` (profile 404), `no_directors_dob`, and from `revenue_source`: `no_recent_filing` → no accounts filed, `partial_no_revenue` → P&L not filed, `pdf_no_text_layer` → scanned PDF, pending OCR |
 
@@ -72,7 +73,8 @@ Latest filed accounts only. Output format: `.xlsx`.
 7. **Profile → companies mapping** — `company_name`, `company_status`,
    `incorporation_date` (`date_of_creation`), `dissolution_date`,
    `sic_code_1..4`, registered address fields, `accounts_last_made_up`,
-   `accounts_next_due`, `accounts_ref_day/month`, `conf_stmt_*`. Status and
+   `accounts_next_due`, `accounts_ref_day/month`, `accounts_category`
+   (`last_accounts.type`), `conf_stmt_*`. Status and
    category are stored in bulk vocabulary (`active` → `Active`); unmapped
    columns stay NULL. `is_active` follows status.
 8. **Reuse vs refresh** — default reuses stored data less than a month old.

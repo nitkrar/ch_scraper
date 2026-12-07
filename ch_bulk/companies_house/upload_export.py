@@ -37,6 +37,7 @@ PROFILE_COLUMNS: list[str] = [
     "Total Assets",
     "Revenue",
     "Profit Before Tax",
+    "Account Type",
     "Accounts Period End",
     "Accounts Source",
     "Notes",
@@ -184,6 +185,7 @@ def _profile_row(
         "Total Assets": record["total_assets"],
         "Revenue": revenue,
         "Profit Before Tax": record["profit_before_tax"],
+        "Account Type": record["accounts_category"],
         "Accounts Period End": record["filing_period_end"],
         "Accounts Source": ACCOUNTS_SOURCE_LABELS.get(record["filing_format"]),
         "Notes": _notes(record, revenue),
@@ -211,7 +213,7 @@ def _load_records(
     cursor = con.execute(
         f"""
         SELECT c.company_number, c.company_name, c.incorporation_date,
-               c.company_status, {enrichment_select}
+               c.company_status, c.accounts_category, {enrichment_select}
         FROM companies c
         {join}
         WHERE c.company_number IN (SELECT UNNEST(?::VARCHAR[]))

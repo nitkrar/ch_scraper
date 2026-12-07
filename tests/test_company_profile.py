@@ -55,7 +55,7 @@ _SPEC_KEYS = {
     "address_post_town", "address_county", "address_country", "postcode",
     "registered_address",
     "accounts_last_made_up", "accounts_next_due", "accounts_ref_day", "accounts_ref_month",
-    "conf_stmt_next_due", "conf_stmt_last_made_up",
+    "accounts_category", "conf_stmt_next_due", "conf_stmt_last_made_up",
     "is_active", "record_source",
 }
 
@@ -181,7 +181,7 @@ class ProfileToCompaniesRowTests(unittest.TestCase):
             },
             "accounts": {
                 "accounting_reference_date": {"day": "31", "month": "03"},
-                "last_accounts": {"made_up_to": "2025-03-31"},
+                "last_accounts": {"made_up_to": "2025-03-31", "type": "total-exemption-full"},
                 "next_due": "2026-12-31",
             },
             "confirmation_statement": {
@@ -218,6 +218,7 @@ class ProfileToCompaniesRowTests(unittest.TestCase):
         self.assertEqual(row["accounts_next_due"], date(2026, 12, 31))
         self.assertEqual(row["accounts_ref_day"], 31)
         self.assertEqual(row["accounts_ref_month"], 3)
+        self.assertEqual(row["accounts_category"], "TOTAL EXEMPTION FULL")
         self.assertEqual(row["conf_stmt_next_due"], date(2026, 4, 1))
         self.assertEqual(row["conf_stmt_last_made_up"], date(2025, 3, 18))
         self.assertIs(row["is_active"], True)
@@ -279,6 +280,41 @@ class ProfileToCompaniesRowTests(unittest.TestCase):
         row = profile_to_companies_row(profile)
         self.assertIsNone(row["company_status"])
         self.assertIs(row["is_active"], False)
+
+    def test_accounts_category_uses_bulk_vocabulary(self):
+        # API enum (companieshouse/api-enumerations account_type) -> value seen
+        # in the bulk file's Accounts.AccountCategory column.
+        cases = {
+            "full": "FULL",
+            "small": "SMALL",
+            "medium": "MEDIUM",
+            "group": "GROUP",
+            "dormant": "DORMANT",
+            "initial": "INITIAL",
+            "total-exemption-full": "TOTAL EXEMPTION FULL",
+            "total-exemption-small": "TOTAL EXEMPTION SMALL",
+            "partial-exemption": "PARTIAL EXEMPTION",
+            "audit-exemption-subsidiary": "AUDIT EXEMPTION SUBSIDIARY",
+            "filing-exemption-subsidiary": "FILING EXEMPTION SUBSIDIARY",
+            "micro-entity": "MICRO ENTITY",
+            "no-accounts-type-available": "ACCOUNTS TYPE NOT AVAILABLE",
+            "audited-abridged": "AUDITED ABRIDGED",
+            "unaudited-abridged": "UNAUDITED ABRIDGED",
+            "null": "NO ACCOUNTS FILED",
+        }
+        for api_type, expected in cases.items():
+            with self.subTest(api_type=api_type):
+                row = profile_to_companies_row(_profile(
+                    "01234567", accounts={"last_accounts": {"type": api_type}},
+                ))
+                self.assertEqual(row["accounts_category"], expected)
+
+    def test_accounts_without_last_accounts_means_none_filed(self):
+        # Seen for a company whose first accounts are not yet due.
+        row = profile_to_companies_row(_profile(
+            "01234567", accounts={"next_due": "2027-06-17"},
+        ))
+        self.assertEqual(row["accounts_category"], "NO ACCOUNTS FILED")
 
     def test_type_mapping_with_raw_fallback(self):
         cases = {
